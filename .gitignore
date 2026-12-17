@@ -1,0 +1,9 @@
+# Kişisel veriler GitHub'a gitmesin
+ozel_ders.db
+raporlar/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
