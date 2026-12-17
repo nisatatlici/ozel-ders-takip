@@ -71,7 +71,7 @@ with sekme_genel:
             cizgi = alt.Chart(tahmin[tahmin["tur"] == "tahmin"]).mark_line(
                 point=True, strokeDash=[6, 4], color="#E45756").encode(
                 x="ay:N", y="gelir:Q", tooltip=["ay", alt.Tooltip("gelir:Q", format=",.0f", title="tahmin")])
-            st.altair_chart(cubuk + cizgi, use_container_width=True)
+            st.altair_chart(cubuk + cizgi, width="stretch")
             st.caption("Kesikli kırmızı çizgi: son 6 tamamlanmış aya göre doğrusal gelir tahmini.")
         with sag:
             st.subheader("Alacak yaşlandırma")
@@ -88,11 +88,11 @@ with sekme_genel:
                                     scale=alt.Scale(domain=analiz.YASLANDIRMA_ETIKETLERI,
                                                     range=["#9ecae9", "#f2cf5b", "#f58518", "#e45756"])),
                     tooltip=["ad", "aralik", alt.Tooltip("tutar:Q", format=",.0f")]),
-                    use_container_width=True)
+                    width="stretch")
                 st.caption("Ödemeler önce en eski derse sayılır (FIFO).")
 
         st.subheader("Aylık özet tablosu")
-        st.dataframe(ozet, use_container_width=True)
+        st.dataframe(ozet, width="stretch")
 
 # ---------- Öğrenciler ----------
 with sekme_ogr:
@@ -101,7 +101,7 @@ with sekme_ogr:
     else:
         kar = analiz.ogrenci_karlilik(dersler, odemeler)
         st.subheader("Öğrenci bazında gelir ve tahsilat")
-        st.dataframe(kar, use_container_width=True, column_config={
+        st.dataframe(kar, width="stretch", column_config={
             "gelir": st.column_config.NumberColumn(format="%.0f ₺"),
             "tahsilat": st.column_config.NumberColumn(format="%.0f ₺"),
             "efektif_saatlik_ucret": st.column_config.NumberColumn(format="%.0f ₺"),
@@ -115,12 +115,12 @@ with sekme_ogr:
             st.altair_chart(alt.Chart(kar.reset_index()).mark_bar().encode(
                 x=alt.X("gelir:Q", title="₺"), y=alt.Y("ad:N", sort="-x", title=None),
                 tooltip=["ad", alt.Tooltip("gelir:Q", format=",.0f"), "gelir_payi_%"]),
-                use_container_width=True)
+                width="stretch")
         with sag:
             st.subheader("Ortalama ödeme gecikmesi (gün)")
             st.altair_chart(alt.Chart(kar.reset_index()).mark_bar(color="#F58518").encode(
                 x=alt.X("ort_gecikme_gun:Q", title="gün"), y=alt.Y("ad:N", sort="-x", title=None),
-                tooltip=["ad", "ort_gecikme_gun"]), use_container_width=True)
+                tooltip=["ad", "ort_gecikme_gun"]), width="stretch")
 
 # ---------- Kayıt ekle ----------
 with sekme_ekle:
@@ -163,14 +163,14 @@ with sekme_ekle:
 # ---------- Veriler ----------
 with sekme_veri:
     st.subheader("Bakiyeler")
-    st.dataframe(bakiye, use_container_width=True, hide_index=True)
+    st.dataframe(bakiye, width="stretch", hide_index=True)
     sol, sag = st.columns(2)
     sol.subheader("Dersler")
     sol.dataframe(dersler.drop(columns="ogrenci_id").sort_values("tarih", ascending=False),
-                  use_container_width=True, hide_index=True)
+                  width="stretch", hide_index=True)
     sag.subheader("Ödemeler")
     sag.dataframe(odemeler.drop(columns="ogrenci_id").sort_values("tarih", ascending=False),
-                  use_container_width=True, hide_index=True)
+                  width="stretch", hide_index=True)
 
     if not dersler.empty:
         tampon = rapor.excel_olustur(io.BytesIO(), dersler, odemeler, bakiye)
