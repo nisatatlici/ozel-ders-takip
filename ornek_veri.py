@@ -15,16 +15,18 @@ import db
 
 ORNEK_DB = Path(__file__).parent / "ornek_ders.db"
 
-# (ad, saatlik ücret, haftalık ders, ders süresi, ödeme alışkanlığı)
+SAATLIK_UCRET = 1500   # tüm öğrenciler için saatlik ders ücreti (₺)
+
+# (ad, haftalık ders, ders süresi (saat), ödeme alışkanlığı)
 OGRENCILER = [
-    ("Ece K.",     600, 2, 1.5, "dakik"),
-    ("Mert A.",    550, 1, 2.0, "ay_sonu"),
-    ("Zeynep T.",  650, 2, 1.0, "ay_sonu"),
-    ("Can D.",     500, 1, 1.5, "gec"),
-    ("Elif S.",    700, 1, 2.0, "on_odeme"),
-    ("Burak Y.",   500, 2, 1.0, "cok_gec"),
-    ("Deniz Ö.",   600, 1, 1.5, "dakik"),
-    ("Selin M.",   550, 1, 1.0, "birakti"),
+    ("Ece K.",    2, 1.5, "dakik"),
+    ("Mert A.",   1, 2.0, "ay_sonu"),
+    ("Zeynep T.", 2, 1.0, "ay_sonu"),
+    ("Can D.",    1, 1.5, "gec"),
+    ("Elif S.",   1, 2.0, "on_odeme"),
+    ("Burak Y.",  2, 1.0, "cok_gec"),
+    ("Deniz Ö.",  1, 1.5, "dakik"),
+    ("Selin M.",  1, 1.0, "birakti"),
 ]
 KONULAR = ["Türev", "İntegral", "Limit", "Olasılık", "Fonksiyonlar", "Trigonometri",
            "Logaritma", "Diziler", "Deneme sınavı çözümü", "Geometri"]
@@ -37,8 +39,8 @@ def uret(yol=ORNEK_DB, ay=12, bugun=None, tohum=42):
     Path(yol).unlink(missing_ok=True)
     con = db.baglan(yol)
 
-    for ad, ucret, haftalik, sure, aliskanlik in OGRENCILER:
-        oid = db.ogrenci_ekle(con, ad, ucret)
+    for ad, haftalik, sure, aliskanlik in OGRENCILER:
+        oid = db.ogrenci_ekle(con, ad, SAATLIK_UCRET)
         kayit = baslangic + timedelta(days=rnd.randint(0, 60))
         bitis = bugun - timedelta(days=120) if aliskanlik == "birakti" else bugun
         ders_gunleri = []
@@ -49,12 +51,10 @@ def uret(yol=ORNEK_DB, ay=12, bugun=None, tohum=42):
                 if g <= bitis and rnd.random() > 0.1:            # %10 iptal
                     ders_gunleri.append(g)
             gun += timedelta(days=7)
-        zam_tarihi = bugun - timedelta(days=120)       # son 4 ayda %10 zam (enflasyon etkisi)
         for g in sorted(ders_gunleri):
-            saatlik = ucret * 1.1 if g >= zam_tarihi else ucret
-            db.ders_ekle(con, oid, g.isoformat(), sure, round(saatlik * sure, 2), rnd.choice(KONULAR))
+            db.ders_ekle(con, oid, g.isoformat(), sure, SAATLIK_UCRET * sure, rnd.choice(KONULAR))
 
-        odemeleri_ekle(con, oid, ders_gunleri, ucret, sure, zam_tarihi, aliskanlik, bugun, rnd)
+        odemeleri_ekle(con, oid, ders_gunleri, sure, aliskanlik, bugun, rnd)
         if aliskanlik == "birakti":
             db.ogrenci_guncelle(con, oid, aktif=False)
 
@@ -62,21 +62,20 @@ def uret(yol=ORNEK_DB, ay=12, bugun=None, tohum=42):
     return yol
 
 
-def odemeleri_ekle(con, oid, ders_gunleri, ucret, sure, zam_tarihi, aliskanlik, bugun, rnd):
-    def fiyat(g):
-        return round((ucret * 1.1 if g >= zam_tarihi else ucret) * sure, 2)
+def odemeleri_ekle(con, oid, ders_gunleri, sure, aliskanlik, bugun, rnd):
+    ders_ucreti = SAATLIK_UCRET * sure
 
     if aliskanlik == "dakik":
         for g in ders_gunleri:                               # her dersten sonra 0-2 gün
             t = min(g + timedelta(days=rnd.randint(0, 2)), bugun)
-            db.odeme_ekle(con, oid, t.isoformat(), fiyat(g), rnd.choice(["nakit", "havale"]))
+            db.odeme_ekle(con, oid, t.isoformat(), ders_ucreti, rnd.choice(["nakit", "havale"]))
         return
 
     # Ay bazında toplu ödeme yapanlar
     aylar = {}
     for g in ders_gunleri:
         aylar.setdefault((g.year, g.month), 0)
-        aylar[(g.year, g.month)] += fiyat(g)
+        aylar[(g.year, g.month)] += ders_ucreti
 
     gecikme_gun = {"ay_sonu": (0, 5), "gec": (15, 40), "cok_gec": (40, 100),
                    "on_odeme": (-30, -25), "birakti": (5, 20)}[aliskanlik]
